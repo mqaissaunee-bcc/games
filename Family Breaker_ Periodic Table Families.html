@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Breaker: Periodic Table Families</title>
+<meta name="claude:search" content="Family Breaker is a retro arcade brick breaker learning game about families of the periodic table. The player bounces a ball off a paddle to break only the element-symbol bricks that belong to the named family (noble gases, alkali metals, halogens, alkaline earth metals, transition metals) and leaves the rest standing. It has a dark pixel-arcade look, five levels, and a turn-based accessible mode. Also called a Breakout or Arkanoid style chemistry classification game.">
+<meta name="description" content="Brick-breaker learning game: classify elements as alkali metals, alkaline earth metals, halogens, noble gases, or transition metals. Includes a turn-based accessible mode.">
+<style>
+/* ===== THEME TOKENS (all colours live here) ===== */
+:root{
+  --bg:#0D0B1E; --panel:#1B1838; --panel2:#262250; --line:#4A4590;
+  --text:#F4F1DE; --muted:#C9C5E8; --accent:#FFD23F; --cyan:#4DEEEA;
+  --good:#7CFC8A; --bad:#FF8A8A; --ink:#0D0B1E; --focus:#FFFFFF;
+  --brick1:#FFD23F; --brick2:#4DEEEA; --brick3:#FF9F6B; --brick4:#C9A7FF; --brick5:#FFB3E6;
+  --paddle:#F4F1DE; --ball:#FFFFFF; --guide:#C9C5E8; --grid:#17143A;
+  --font:"Courier New",ui-monospace,Menlo,Consolas,monospace;
+  --gap:10px;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#0A0818; --panel:#19163A; } }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!important;transition:none!important}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.45}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--ink);padding:10px 14px;font-weight:bold;z-index:50}
+.skip-link:focus{left:8px;top:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,summary,input,a,canvas,[tabindex]{outline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);box-shadow:0 0 0 6px var(--ink)}
+h1,h2,h3{font-weight:bold;letter-spacing:.04em;margin:.2em 0 .4em;text-transform:uppercase}
+h1{font-size:clamp(1.25rem,4.5vw,2rem);color:var(--accent);text-shadow:3px 3px 0 #7A2E8E}
+h2{font-size:clamp(1.1rem,3.6vw,1.5rem);color:var(--cyan)}
+h3{font-size:1.05rem;color:var(--accent)}
+p{margin:.4em 0}
+.wrap{width:100%;max-width:760px;padding:0 var(--gap)}
+/* pixel-style buttons */
+.btn{font:inherit;font-weight:bold;min-height:44px;min-width:44px;padding:8px 14px;color:var(--ink);background:var(--accent);
+  border:3px solid var(--text);box-shadow:4px 4px 0 var(--line);cursor:pointer;text-transform:uppercase;letter-spacing:.03em}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--line)}
+.btn.alt{background:var(--panel2);color:var(--text)}
+.btn.big{font-size:1.15rem;padding:12px 22px}
+.btn[aria-disabled="true"],.btn:disabled{opacity:.55;cursor:default}
+header.top{width:100%;background:var(--panel);border-bottom:3px solid var(--line)}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:6px;padding-bottom:6px}
+header.top h1{margin:0;flex:1 1 auto;font-size:clamp(1rem,3.6vw,1.4rem)}
+header.top .btn{min-height:44px;padding:6px 10px;font-size:.9rem;box-shadow:3px 3px 0 var(--line)}
+details.audio{position:relative}
+details.audio summary{list-style:none;cursor:pointer}
+details.audio summary::-webkit-details-marker{display:none}
+details.audio .pop{position:absolute;right:0;top:52px;z-index:30;background:var(--panel2);border:3px solid var(--text);padding:10px;width:250px}
+details.audio label{display:block;margin:6px 0 2px}
+details.audio input[type=range]{width:100%;min-height:30px}
+main{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;padding:var(--gap) 0}
+section.screen{animation:fadeIn .25s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--panel);border:3px solid var(--line);padding:12px 14px;margin:10px 0}
+fieldset{border:3px solid var(--line);margin:10px 0;padding:8px 12px;background:var(--panel)}
+legend{color:var(--accent);font-weight:bold;padding:0 6px;text-transform:uppercase}
+.opt{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:6px 0}
+.opt input{width:24px;height:24px;margin-top:2px;flex:0 0 auto;accent-color:var(--accent)}
+.opt small{display:block;color:var(--muted)}
+ul.clean{list-style:none;padding:0;margin:.3em 0}
+ul.clean li{padding:5px 0;border-bottom:1px dashed var(--line)}
+kbd{border:2px solid var(--muted);padding:0 5px;background:var(--panel2);font:inherit;font-size:.9em}
+/* HUD */
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.hud div{background:var(--panel);border:2px solid var(--line);padding:3px 6px;text-align:center;font-weight:bold}
+.hud span.lab{display:block;font-size:.7rem;color:var(--muted);letter-spacing:.08em}
+.hud .pu{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:.95rem}
+#hudScore.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.25);color:var(--accent)}}
+.rule{background:var(--accent);color:var(--ink);font-weight:bold;text-align:center;padding:6px 8px;border:3px solid var(--text);margin-bottom:6px;font-size:clamp(1rem,3.8vw,1.3rem)}
+.rule small{display:block;font-weight:normal;font-size:.8em}
+#stage{position:relative;margin:0 auto;border:3px solid var(--text);background:var(--bg);touch-action:none;line-height:0}
+#game{display:block;width:100%;height:100%;touch-action:none}
+#pauseBox{position:absolute;inset:0;background:rgba(13,11,30,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;line-height:1.4;text-align:center;padding:10px}
+#pauseBox[hidden]{display:none}
+.status{min-height:4.4em;background:var(--panel);border:2px solid var(--line);padding:6px 10px;margin:6px 0}
+.pad{display:flex;gap:6px;justify-content:space-between;align-items:stretch;margin-top:6px;user-select:none;-webkit-user-select:none}
+.pad .btn{flex:1 1 0;min-height:58px;font-size:1.05rem;padding:4px;touch-action:none}
+.pad .btn.go{flex:1.4 1 0;background:var(--cyan)}
+/* turn-based wall */
+#wallGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0}
+.tb{font:inherit;font-weight:bold;font-size:clamp(1.05rem,4.4vw,1.5rem);min-height:52px;padding:2px;color:var(--ink);border:3px solid var(--text);cursor:pointer;box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),inset 4px 4px 0 rgba(255,255,255,.35)}
+.tb.c0{background:var(--brick1)}.tb.c1{background:var(--brick2)}.tb.c2{background:var(--brick3)}.tb.c3{background:var(--brick4)}.tb.c4{background:var(--brick5)}
+.tb.scan{outline:4px dashed var(--focus);outline-offset:-8px}
+.tb.gone{background:var(--panel);color:var(--text);border-style:dashed;box-shadow:none;cursor:default;font-size:.95rem}
+.tb.gone.ok{border-color:var(--good)}.tb.gone.no{border-color:var(--bad)}
+.gap{visibility:hidden}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.tag{font-weight:bold}.tag.ok{color:var(--good)}.tag.no{color:var(--bad)}.tag.keep{color:var(--cyan)}
+.bigscore{font-size:clamp(1.6rem,7vw,2.6rem);color:var(--accent);font-weight:bold}
+footer{width:100%;text-align:center;color:var(--muted);font-size:.85rem;padding:10px;border-top:2px solid var(--line)}
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<header class="top">
+  <div class="wrap">
+    <h1>🧱 Family Breaker</h1>
+    <button class="btn alt" id="btnSound" type="button" aria-pressed="false">🔇 Sound: Off</button>
+    <details class="audio" id="audioBox">
+      <summary class="btn alt" aria-label="Audio volume settings">🎚 Volume</summary>
+      <div class="pop">
+        <label for="volFx">Game feedback sounds</label>
+        <input type="range" id="volFx" min="0" max="100" value="70">
+        <label for="volUi">Control and button sounds</label>
+        <input type="range" id="volUi" min="0" max="100" value="50">
+        <p><small>Every sound also has a visible cue on screen.</small></p>
+      </div>
+    </details>
+    <button class="btn alt" id="btnPause" type="button" hidden>⏸ Pause</button>
+    <button class="btn alt" id="btnMenu" type="button" hidden>↺ Restart</button>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+
+<!-- ================= START SCREEN ================= -->
+<section class="screen" id="scrStart" aria-labelledby="hStart">
+  <h2 id="hStart" tabindex="-1">Families of the Periodic Table</h2>
+  <div class="card">
+    <p><strong>Goal:</strong> classify elements as alkali metals, alkaline earth metals, halogens, noble gases, or transition metals.</p>
+    <p><strong>How to play:</strong> each level names one family. Break <em>only</em> the bricks whose element symbol belongs to that family. Breaking any other brick costs a life ♥. The level ends when every fitting brick is gone.</p>
+    <p><strong>Controls:</strong> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> or drag to move · <kbd>Space</kbd> launch · <kbd>↑</kbd>/<kbd>W</kbd> Scan · <kbd>↓</kbd>/<kbd>S</kbd> Slow · <kbd>P</kbd> pause. Where the ball lands on the paddle sets its angle. The dotted line shows where your next bounce will go.</p>
+  </div>
+  <form id="startForm">
+    <fieldset>
+      <legend>Choose a mode</legend>
+      <label class="opt"><input type="radio" name="mode" value="action" id="modeAction" checked>
+        <span>🕹 Arcade mode<small>Real-time paddle and ball on a canvas.</small></span></label>
+      <label class="opt"><input type="radio" name="mode" value="turn" id="modeTurn">
+        <span>♿ Turn-based mode<small>Same bricks, same rules, same score. No timing. Full keyboard and screen-reader support.</small></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Options</legend>
+      <label class="opt"><input type="checkbox" id="optRelaxed">
+        <span>Relaxed pace<small>Slower ball, wider paddle, longer aim line. Same credit.</small></span></label>
+      <label class="opt"><input type="checkbox" id="optAnim" checked>
+        <span>Animations<small>Particles, screen shake and transitions.</small></span></label>
+      <label class="opt"><input type="checkbox" id="optPractice" checked>
+        <span>Practice level first (arcade mode)<small>Learn the controls before scoring starts.</small></span></label>
+    </fieldset>
+    <p><small>There are no time limits in either mode. Sound is off until you turn it on.</small></p>
+    <div class="row"><button class="btn big" type="submit" id="btnStart">▶ Start game</button></div>
+  </form>
+  <details class="card">
+    <summary><strong>Quick refresher: the five families</strong></summary>
+    <ul class="clean" id="refresher"></ul>
+  </details>
+  <p id="bestLine"></p>
+</section>
+
+<!-- ================= PLAY SCREEN (both modes) ================= -->
+<section class="screen" id="scrPlay" aria-labelledby="hPlay" hidden>
+  <h2 id="hPlay" class="sr-only" tabindex="-1">Game</h2>
+  <div class="hud" aria-label="Game status">
+    <div><span class="lab">LEVEL</span><span id="hudLevel">1/5</span></div>
+    <div><span class="lab">SCORE</span><span id="hudScore">0</span></div>
+    <div><span class="lab">LIVES</span><span id="hudLives">♥♥♥♥</span></div>
+    <div><span class="lab">STREAK</span><span id="hudStreak">×1</span></div>
+    <div class="pu"><span id="hudScan">🔍 Scan 0</span><span id="hudShield">🛡 Shield 0</span><span id="hudSlow">🐢 Slow 0</span><span id="hudCharge">Next power-up ▯▯▯</span></div>
+  </div>
+  <div class="rule" id="ruleBox">Rule</div>
+
+  <!-- Arcade mode -->
+  <div id="actionArea">
+    <div id="stage">
+      <canvas id="game" tabindex="0" role="img" aria-label="Arcade playfield: paddle, ball and a wall of element-symbol bricks. For full screen-reader support choose the turn-based mode on the start screen."></canvas>
+      <div id="pauseBox" role="dialog" aria-labelledby="hPause" hidden>
+        <h2 id="hPause">⏸ Paused</h2>
+        <button class="btn big" type="button" id="btnResume">▶ Resume</button>
+        <button class="btn alt" type="button" id="btnRetry">↺ Restart this level</button>
+        <button class="btn alt" type="button" id="btnQuit">⌂ Start screen</button>
+      </div>
+    </div>
+    <div class="pad" aria-label="Touch controls">
+      <button class="btn alt" type="button" id="tLeft" aria-label="Move paddle left (hold)">◀</button>
+      <button class="btn alt" type="button" id="tRight" aria-label="Move paddle right (hold)">▶</button>
+      <button class="btn go" type="button" id="tLaunch">Launch</button>
+      <button class="btn alt" type="button" id="tScan" aria-label="Use Scan power-up">🔍</button>
+      <button class="btn alt" type="button" id="tSlow" aria-label="Use Slow power-up">🐢</button>
+    </div>
+  </div>
+
+  <!-- Turn-based mode -->
+  <div id="turnArea" hidden>
+    <p id="turnHelp">Choose a brick to break it. When you think every fitting brick is gone, choose <strong>Done</strong>. Breaking a brick that does not fit costs a life.</p>
+    <div id="wallGrid" role="group" aria-label="Wall of bricks"></div>
+    <div class="row">
+      <button class="btn" type="button" id="btnDone">✔ Done: leave the rest standing</button>
+      <button class="btn alt" type="button" id="btnTScan">🔍 Use Scan</button>
+    </div>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite">Ready.</div>
+</section>
+
+<!-- ================= BETWEEN-LEVEL SUMMARY ================= -->
+<section class="screen" id="scrSummary" aria-labelledby="hSum" hidden>
+  <h2 id="hSum" tabindex="-1">Level summary</h2>
+  <p id="sumLine"></p>
+  <div id="sumLists"></div>
+  <div class="row"><button class="btn big" type="button" id="btnNext">Next level ▶</button></div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section class="screen" id="scrResults" aria-labelledby="hRes" hidden>
+  <h2 id="hRes" tabindex="-1">🏆 Results</h2>
+  <p class="bigscore" id="resScore">0</p>
+  <p id="resLine"></p>
+  <div class="card"><h3>What to study</h3><div id="resMissed"></div></div>
+  <div class="row">
+    <button class="btn big" type="button" id="btnAgain">▶ Play again</button>
+    <button class="btn alt" type="button" id="btnHome">⌂ Start screen</button>
+  </div>
+  <p><small>Press <kbd>Enter</kbd> or tap Play again for a new random set of bricks.</small></p>
+</section>
+
+</div>
+</main>
+
+<footer><p>Built for Physical Sciences · Brookdale Community College · 2026</p></footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. CONTENT DATA  —  INSTRUCTORS: EDIT HERE
+   ---------------------------------------------------------------------
+   HOW TO EDIT
+   • FAMILIES: one entry per family. "why" is the one-sentence definition
+     shown in reviews.
+   • LEVELS: one entry per level, played in this order (simple → complex).
+       family     key from FAMILIES; the rule becomes "Break the <name>".
+       twist      one short line shown on the level banner.
+       take       how many fitting bricks to draw from "targets" each play.
+       decoyCount how many non-fitting bricks to draw from "decoys".
+       targets    bricks that FIT the rule:  { s:'Na', name:'sodium' }
+       decoys     bricks that DO NOT fit:    { s:'H', name:'hydrogen',
+                    why:'one or two sentences correcting the mistake',
+                    always:true }   ← optional: include on every play
+     "s" is the short text printed on the brick (the evidence the student
+     judges). Keep it to an element symbol; never put the family name there.
+   • Write more targets/decoys than take/decoyCount so each play differs.
+   • take + decoyCount must be 21 or fewer (7 columns × 3 rows).
+   ===================================================================== */
+const FAMILIES = {
+  noble:   { name:'noble gases', why:'Noble gases are Group 18, the far-right column: full outer electron shells make them very unreactive.' },
+  alkali:  { name:'alkali metals', why:'Alkali metals are the metals of Group 1 (everything in that column except hydrogen): one valence electron, 1+ ions, vigorous reaction with water.' },
+  halogen: { name:'halogens', why:'Halogens are Group 17: seven valence electrons, reactive nonmetals that form 1− ions and salts with metals.' },
+  alkearth:{ name:'alkaline earth metals', why:'Alkaline earth metals are Group 2: two valence electrons, 2+ ions.' },
+  transition:{ name:'transition metals', why:'Transition metals are the d-block in the middle of the table (Groups 3–12).' }
+};
+
+const PRACTICE = {
+  family:'noble', twist:'Warm-up: no score, no lives lost.', take:2, decoyCount:2,
+  targets:[ {s:'He',name:'helium'}, {s:'Ne',name:'neon'} ],
+  decoys:[
+    {s:'Na',name:'sodium',why:'Na is sodium, an alkali metal in Group 1. Neon is Ne.'},
+    {s:'Fe',name:'iron',why:'Fe is iron, a transition metal, not a gas at all.'}
+  ]
+};
+
+const LEVELS = [
+  { family:'noble', twist:'Look out for other gases and look-alike symbols.', take:5, decoyCount:7,
+    targets:[ {s:'He',name:'helium'},{s:'Ne',name:'neon'},{s:'Ar',name:'argon'},{s:'Kr',name:'krypton'},{s:'Xe',name:'xenon'},{s:'Rn',name:'radon'} ],
+    decoys:[
+      {s:'H', name:'hydrogen', why:'Hydrogen is a gas, but it sits in Group 1 and is reactive. Being a gas does not make an element a noble gas.', always:true},
+      {s:'N', name:'nitrogen', why:'Nitrogen gas is fairly unreactive, but nitrogen is in Group 15. Only Group 18 elements are noble gases.'},
+      {s:'O', name:'oxygen', why:'Oxygen is a reactive nonmetal gas in Group 16.'},
+      {s:'F', name:'fluorine', why:'Fluorine is a halogen in Group 17, one column left of the noble gases, and extremely reactive.'},
+      {s:'Cl',name:'chlorine', why:'Chlorine is a gas at room temperature, but it is a reactive halogen in Group 17.'},
+      {s:'Na',name:'sodium', why:'Na is sodium, an alkali metal. Neon is Ne.'},
+      {s:'Ni',name:'nickel', why:'Ni is nickel, a transition metal. Neon is Ne.'},
+      {s:'Ra',name:'radium', why:'Ra is radium, an alkaline earth metal in Group 2. The noble gas radon is Rn.'},
+      {s:'Ag',name:'silver', why:'Ag is silver, a transition metal. Argon is Ar.'},
+      {s:'K', name:'potassium', why:'K is potassium, an alkali metal. Krypton is Kr.'},
+      {s:'Cr',name:'chromium', why:'Cr is chromium, a transition metal. Krypton is Kr.'},
+      {s:'Rb',name:'rubidium', why:'Rb is rubidium, an alkali metal in Group 1. Radon is Rn.'}
+    ]},
+  { family:'alkali', twist:'Group 2 neighbours and hydrogen are in the wall.', take:5, decoyCount:8,
+    targets:[ {s:'Li',name:'lithium'},{s:'Na',name:'sodium'},{s:'K',name:'potassium'},{s:'Rb',name:'rubidium'},{s:'Cs',name:'cesium'},{s:'Fr',name:'francium'} ],
+    decoys:[
+      {s:'H', name:'hydrogen', why:'Hydrogen sits at the top of Group 1, but it is a nonmetal gas, so it is not an alkali metal.', always:true},
+      {s:'Be',name:'beryllium', why:'Beryllium is in Group 2: an alkaline earth metal with two valence electrons.'},
+      {s:'Mg',name:'magnesium', why:'Magnesium is in Group 2, one column to the right: an alkaline earth metal.'},
+      {s:'Ca',name:'calcium', why:'Calcium is in Group 2: an alkaline earth metal that forms 2+ ions, not 1+.'},
+      {s:'Ba',name:'barium', why:'Barium is in Group 2: an alkaline earth metal.'},
+      {s:'Ra',name:'radium', why:'Ra is radium, an alkaline earth metal in Group 2. The alkali metal rubidium is Rb.'},
+      {s:'Al',name:'aluminum', why:'Aluminum is a metal in Group 13, far from Group 1.'},
+      {s:'Kr',name:'krypton', why:'Kr is krypton, a noble gas. Potassium is K.'},
+      {s:'Ne',name:'neon', why:'Ne is neon, a noble gas. Sodium is Na.'},
+      {s:'Cu',name:'copper', why:'Cu is copper, a transition metal. Cesium is Cs.'},
+      {s:'Fe',name:'iron', why:'Fe is iron, a transition metal. Francium is Fr.'},
+      {s:'P', name:'phosphorus', why:'P is phosphorus, a nonmetal in Group 15. Potassium is K, from its Latin name kalium.'},
+      {s:'S', name:'sulfur', why:'S is sulfur, a nonmetal in Group 16. Sodium is Na, from its Latin name natrium.'}
+    ]},
+  { family:'halogen', twist:'Groups 16 and 18 sit on either side of the halogens.', take:5, decoyCount:9,
+    targets:[ {s:'F',name:'fluorine'},{s:'Cl',name:'chlorine'},{s:'Br',name:'bromine'},{s:'I',name:'iodine'},{s:'At',name:'astatine'} ],
+    decoys:[
+      {s:'O', name:'oxygen', why:'Oxygen is in Group 16, one column left of the halogens. It forms 2− ions, not 1−.', always:true},
+      {s:'S', name:'sulfur', why:'Sulfur is in Group 16, one column left of the halogens.'},
+      {s:'Se',name:'selenium', why:'Selenium is in Group 16, next to bromine but not a halogen.'},
+      {s:'Ne',name:'neon', why:'Neon is a noble gas in Group 18, one column right of the halogens.'},
+      {s:'Ar',name:'argon', why:'Argon is a noble gas in Group 18, right next to chlorine but unreactive.'},
+      {s:'Kr',name:'krypton', why:'Krypton is a noble gas in Group 18, right next to bromine.'},
+      {s:'H', name:'hydrogen', why:'Hydrogen forms diatomic H₂ like the halogens do, but it is placed in Group 1 and is not a halogen.'},
+      {s:'N', name:'nitrogen', why:'Nitrogen is a diatomic gas like fluorine and chlorine, but it is in Group 15.'},
+      {s:'Fe',name:'iron', why:'Fe is iron, a transition metal. Fluorine is F.'},
+      {s:'C', name:'carbon', why:'C is carbon, in Group 14. Chlorine is Cl.'},
+      {s:'B', name:'boron', why:'B is boron, a metalloid in Group 13. Bromine is Br.'},
+      {s:'In',name:'indium', why:'In is indium, a metal in Group 13. Iodine is I.'},
+      {s:'Al',name:'aluminum', why:'Al is aluminum, a metal in Group 13. Astatine is At.'}
+    ]},
+  { family:'alkearth', twist:'Group 1 neighbours and sound-alike symbols.', take:6, decoyCount:9,
+    targets:[ {s:'Be',name:'beryllium'},{s:'Mg',name:'magnesium'},{s:'Ca',name:'calcium'},{s:'Sr',name:'strontium'},{s:'Ba',name:'barium'},{s:'Ra',name:'radium'} ],
+    decoys:[
+      {s:'Mn',name:'manganese', why:'Mn is manganese, a transition metal. Magnesium is Mg. This pair is mixed up very often.', always:true},
+      {s:'Li',name:'lithium', why:'Lithium is in Group 1: an alkali metal with one valence electron.'},
+      {s:'Na',name:'sodium', why:'Sodium is in Group 1, one column to the left: an alkali metal.'},
+      {s:'K', name:'potassium', why:'Potassium is in Group 1, right beside calcium: an alkali metal.'},
+      {s:'Cs',name:'cesium', why:'Cesium is in Group 1, right beside barium: an alkali metal.'},
+      {s:'B', name:'boron', why:'B is boron, a metalloid in Group 13. Beryllium is Be and barium is Ba.'},
+      {s:'Al',name:'aluminum', why:'Aluminum is in Group 13 and forms 3+ ions.'},
+      {s:'Sc',name:'scandium', why:'Scandium is in Group 3, just right of calcium: the first transition metal.'},
+      {s:'Rn',name:'radon', why:'Rn is radon, a noble gas. Radium is Ra.'},
+      {s:'Br',name:'bromine', why:'Br is bromine, a halogen. Beryllium is Be and barium is Ba.'},
+      {s:'Co',name:'cobalt', why:'Co is cobalt, a transition metal. Calcium is Ca.'},
+      {s:'Sn',name:'tin', why:'Sn is tin, a metal in Group 14. Strontium is Sr.'},
+      {s:'Zn',name:'zinc', why:'Zinc forms 2+ ions like the Group 2 metals, but it is a d-block metal in Group 12.'}
+    ]},
+  { family:'transition', twist:'Other metals in the wall are NOT in the d-block.', take:6, decoyCount:10,
+    targets:[ {s:'Sc',name:'scandium'},{s:'Ti',name:'titanium'},{s:'V',name:'vanadium'},{s:'Cr',name:'chromium'},{s:'Mn',name:'manganese'},{s:'Fe',name:'iron'},{s:'Co',name:'cobalt'},{s:'Ni',name:'nickel'},{s:'Cu',name:'copper'},{s:'Ag',name:'silver'},{s:'Au',name:'gold'},{s:'Pt',name:'platinum'},{s:'W',name:'tungsten'} ],
+    decoys:[
+      {s:'Al',name:'aluminum', why:'Aluminum is a familiar metal, but it is a main-group metal in Group 13, in the p-block.', always:true},
+      {s:'Sn',name:'tin', why:'Tin is a main-group metal in Group 14, in the p-block.'},
+      {s:'Pb',name:'lead', why:'Lead is a heavy metal, but it is a main-group metal in Group 14, in the p-block.'},
+      {s:'Ga',name:'gallium', why:'Gallium is a main-group metal in Group 13, just past the end of the d-block.'},
+      {s:'Bi',name:'bismuth', why:'Bismuth is a main-group metal in Group 15.'},
+      {s:'Na',name:'sodium', why:'Sodium is an alkali metal in Group 1, in the s-block.'},
+      {s:'K', name:'potassium', why:'Potassium is an alkali metal in Group 1, in the s-block.'},
+      {s:'Li',name:'lithium', why:'Lithium is an alkali metal in Group 1, in the s-block.'},
+      {s:'Ca',name:'calcium', why:'Calcium is an alkaline earth metal in Group 2, one column before the d-block starts.'},
+      {s:'Mg',name:'magnesium', why:'Mg is magnesium, an alkaline earth metal. The transition metal manganese is Mn.'},
+      {s:'Ba',name:'barium', why:'Barium is an alkaline earth metal in Group 2.'},
+      {s:'Si',name:'silicon', why:'Silicon is a metalloid in Group 14, not a metal in the d-block.'},
+      {s:'Ar',name:'argon', why:'Ar is argon, a noble gas. Silver is Ag and gold is Au.'},
+      {s:'As',name:'arsenic', why:'As is arsenic, a metalloid in Group 15. Silver is Ag and gold is Au.'}
+    ]}
+];
+
+/* =====================================================================
+   2. TUNING BLOCK  —  speed, spacing and counts (safe to adjust)
+   ===================================================================== */
+const T = {
+  FIELD_W:480, FIELD_H:600,          // fixed logical playfield (px); canvas scales to fit
+  BALL_SPEED:[150,165,190,215,240,265], // px/second: [practice, level1 … level5]
+  RELAXED_SPEED:0.7,                 // relaxed pace multiplies ball speed by this
+  BALL_R:7,
+  PADDLE_W:88, RELAXED_PADDLE_W:116, PADDLE_H:12, PADDLE_Y:556,
+  PADDLE_SPEED:480,                  // px/second: crosses the field in ~1 s
+  MAX_BOUNCE_DEG:60,                 // angle at the very edge of the paddle
+  AIM_LEN:230, RELAXED_AIM_LEN:420,  // length of the dotted aim line (px). 0 = off
+  COLS:7, ROWS:3, BRICK_W:60, BRICK_H:34, BRICK_GAP:6, BRICK_TOP:8,
+  GENEROUS:2,                        // fitting bricks are this much bigger to hit (px)
+  STRICT:2,                          // non-fitting bricks are this much smaller (px)
+  LIVES:4,
+  POINTS_BREAK:100, POINTS_LEFT:50,  // per fitting brick broken / per decoy left standing
+  STREAK_PER_MULT:2, MAX_MULT:5,     // multiplier = 1 + streak/2, capped
+  CHARGE:3,                          // correct breaks needed to earn a power-up
+  MAX_POWERUP:3, SLOW_SECONDS:6, SLOW_FACTOR:0.55
+};
+
+/* =====================================================================
+   3. SMALL HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random()*n);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+const STORE_KEY='family-breaker-v1';
+function loadStore(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||{}; }catch(e){ return {}; } }
+function saveStore(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(store)); }catch(e){ /* storage unavailable: play on */ } }
+const store = loadStore();
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {}; // canvas colours, read from the CSS tokens
+['bg','panel','line','text','muted','accent','cyan','good','bad','ink','paddle','ball','guide','grid','brick1','brick2','brick3','brick4','brick5']
+  .forEach(k => C[k]=cssVar('--'+k)||'#fff');
+const BRICK_COLORS=[C.brick1,C.brick2,C.brick3,C.brick4,C.brick5]; // decorative only: colour never signals the family
+const FONT='"Courier New",ui-monospace,Menlo,Consolas,monospace';
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   4. AUDIO  (Web Audio API, no files; off until the player turns it on)
+   ===================================================================== */
+const Snd = { ctx:null, on:false, vol:{ fx:(store.volFx!=null?store.volFx:70)/100, ui:(store.volUi!=null?store.volUi:50)/100 } };
+function sndEnsure(){
+  if(Snd.ctx) return true;
+  try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false; Snd.ctx=new AC(); return true; }catch(e){ return false; }
+}
+function sndSet(on){
+  Snd.on = on && sndEnsure();
+  if(Snd.ctx){ try{ Snd.on ? Snd.ctx.resume() : Snd.ctx.suspend(); }catch(e){} }
+  const b=$('btnSound'); b.setAttribute('aria-pressed',String(Snd.on)); b.textContent = Snd.on ? '🔊 Sound: On' : '🔇 Sound: Off';
+  store.sound=Snd.on; saveStore();
+}
+/* one short note. kind = 'fx' (game feedback) or 'ui' (controls) */
+function tone(freq,dur,kind,type,delay,slideTo){
+  if(!Snd.on||!Snd.ctx||Snd.ctx.state!=='running') return;
+  const v=Snd.vol[kind||'fx']; if(v<=0) return;
+  try{
+    const t0=Snd.ctx.currentTime+(delay||0), o=Snd.ctx.createOscillator(), g=Snd.ctx.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,t0);
+    if(slideTo) o.frequency.linearRampToValueAtTime(slideTo,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.linearRampToValueAtTime(0.12*v,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(Snd.ctx.destination); o.start(t0); o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+const SFX = {
+  correct(streak){ const base=440*Math.pow(1.06,Math.min(streak,12)); tone(base,0.09,'fx','square'); tone(base*1.5,0.12,'fx','square',0.08); }, // rises with streak
+  wrong(){ tone(260,0.14,'fx','sine'); tone(196,0.2,'fx','sine',0.12); },      // soft, low, never harsh
+  life(){ tone(330,0.25,'fx','triangle',0.3,220); },
+  drop(){ tone(240,0.2,'fx','triangle',0,180); },
+  level(){ [523,659,784].forEach((f,i)=>tone(f,0.12,'fx','square',i*0.1)); },
+  finish(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,0.16,'fx','square',i*0.11)); },
+  power(){ tone(700,0.08,'fx','triangle'); tone(1050,0.12,'fx','triangle',0.07); },
+  click(){ tone(660,0.04,'ui','square'); },
+  paddle(){ tone(300,0.05,'ui','triangle'); },
+  launch(){ tone(300,0.12,'ui','square',0,600); },
+  move(){ tone(170,0.025,'ui','triangle'); },
+  wall(){ tone(200,0.03,'ui','sine'); }
+};
+
+/* =====================================================================
+   5. GAME STATE AND SHARED RULES (used by BOTH modes)
+   ===================================================================== */
+const G = {
+  mode:'action', relaxed:false, anim:true, practiceFirst:true,
+  screen:'Start', level:0, practice:false,
+  score:0, levelStartScore:0, lives:T.LIVES, streak:0, bestStreak:0, charge:0, cycle:0,
+  pu:{scan:0,shield:0,slow:0},
+  bricks:[], log:[], missed:[], stats:{right:0,wrong:0},
+  phase:'serve', paused:false, slowT:0, timer:null
+};
+const levelDef = () => G.practice ? PRACTICE : LEVELS[G.level];
+const famName = () => FAMILIES[levelDef().family].name;
+const mult = () => Math.min(T.MAX_MULT, 1+Math.floor(G.streak/T.STREAK_PER_MULT));
+function say(msg){ $('status').textContent=msg; }
+
+/* Build a wall: draw a random set, then place it in 7 columns that hang from
+   the ceiling. In each column the fitting bricks sit nearest the paddle, so
+   every fitting brick can be reached without first breaking a wrong one,
+   while wrong bricks sit right beside and behind them. */
+function buildWall(){
+  const def=levelDef();
+  const targets=shuffle(def.targets).slice(0,def.take).map(t=>({s:t.s,name:t.name,fits:true,
+    why:t.s+' is '+t.name+'. '+FAMILIES[def.family].why}));
+  const must=def.decoys.filter(d=>d.always), rest=shuffle(def.decoys.filter(d=>!d.always));
+  const decoys=shuffle(must.concat(rest).slice(0,def.decoyCount)).map(d=>({s:d.s,name:d.name,fits:false,why:d.why}));
+  const N=targets.length+decoys.length, heights=new Array(T.COLS).fill(0);
+  shuffle([0,1,2,3,4,5,6]).slice(0,Math.min(N,T.COLS)).forEach(c=>heights[c]=1);
+  let extra=N-Math.min(N,T.COLS), guard=0;
+  while(extra>0 && guard++<999){ const c=rnd(T.COLS); if(heights[c]>0&&heights[c]<T.ROWS){ heights[c]++; extra--; } }
+  const used=heights.map((h,c)=>h>0?c:-1).filter(c=>c>=0);
+  const allowed=shuffle(used).slice(0,Math.max(1,used.length-2)); // keep ≥2 columns with a wrong brick in front
+  const tCount=new Array(T.COLS).fill(0);
+  targets.forEach(()=>{ let pool=allowed.filter(c=>tCount[c]<heights[c]); if(!pool.length) pool=used.filter(c=>tCount[c]<heights[c]); tCount[pool[rnd(pool.length)]]++; });
+  const tq=targets.slice(), dq=decoys.slice(), bricks=[];
+  const margin=(T.FIELD_W-(T.COLS*T.BRICK_W+(T.COLS-1)*T.BRICK_GAP))/2;
+  for(let c=0;c<T.COLS;c++) for(let r=0;r<heights[c];r++){
+    const item = r >= heights[c]-tCount[c] ? tq.pop() : dq.pop();
+    bricks.push(Object.assign(item,{col:c,row:r,alive:true,scanned:false,result:null}));
+  }
+  if(G.mode==='turn'){ // turn-based: position carries no clue, so shuffle the slots
+    const slots=shuffle(bricks.map(b=>({col:b.col,row:b.row})));
+    bricks.forEach((b,i)=>{ b.col=slots[i].col; b.row=slots[i].row; });
+  }
+  bricks.forEach(b=>{
+    b.x=margin+b.col*(T.BRICK_W+T.BRICK_GAP); b.y=T.BRICK_TOP+b.row*(T.BRICK_H+T.BRICK_GAP);
+    b.w=T.BRICK_W; b.h=T.BRICK_H; b.color=BRICK_COLORS[b.col%BRICK_COLORS.length];
+  });
+  G.bricks=bricks;
+}
+const remainingTargets = () => G.bricks.filter(b=>b.alive&&b.fits).length;
+
+/* The ONE place a brick is judged. Returns a result object the two modes
+   use for their own feedback. */
+function breakBrick(b){
+  b.alive=false;
+  const res={fits:b.fits,points:0,shielded:false,lifeLost:false,earned:null,multUp:false};
+  if(b.fits){
+    const before=mult(); G.streak++; G.bestStreak=Math.max(G.bestStreak,G.streak); res.multUp=mult()>before;
+    b.result='ok';
+    if(!G.practice){
+      res.points=T.POINTS_BREAK*mult(); G.score+=res.points; G.stats.right++;
+      if(++G.charge>=T.CHARGE){ G.charge=0; res.earned=awardPowerup(); }
+    }
+    G.log.push({b:b,ok:true});
+    SFX.correct(G.streak); if(res.earned) SFX.power();
+    say('✓ Correct! '+b.why+(res.points?' +'+res.points+' points (×'+mult()+'). Score '+G.score+'.':'')+(res.earned?' Power-up earned: '+res.earned+'.':''));
+  }else{
+    b.result='no'; G.streak=Math.floor(G.streak/2); // gentle reset: streak is halved
+    G.log.push({b:b,ok:false});
+    let tail='';
+    if(G.practice){ tail=' (Practice: no life lost.)'; }
+    else{
+      G.stats.wrong++;
+      G.missed.push({s:b.s,why:b.why,rule:famName()});
+      if(G.pu.shield>0){ G.pu.shield--; res.shielded=true; tail=' 🛡 Your shield absorbed it.'; }
+      else{ G.lives--; res.lifeLost=true; tail=' −1 life ('+G.lives+' left).'; SFX.life(); }
+    }
+    SFX.wrong();
+    say('✖ Not one of the '+famName()+'. '+b.why+tail);
+  }
+  updateHud(res.points>0);
+  return res;
+}
+function awardPowerup(){
+  const order = G.mode==='turn' ? ['scan','shield'] : ['scan','shield','slow'];
+  const k=order[G.cycle%order.length]; G.cycle++;
+  G.pu[k]=Math.min(T.MAX_POWERUP,G.pu[k]+1);
+  return {scan:'Scan 🔍',shield:'Shield 🛡',slow:'Slow 🐢'}[k];
+}
+/* Scan: marks ONE fitting brick, never more. */
+function useScan(){
+  if(G.pu.scan<=0){ say('No Scan charges yet. Earn power-ups with correct breaks.'); return false; }
+  const pool=G.bricks.filter(b=>b.alive&&b.fits&&!b.scanned);
+  if(!pool.length){ say('Every fitting brick left is already marked.'); return false; }
+  G.pu.scan--; const b=pool[rnd(pool.length)]; b.scanned=true; SFX.power();
+  say('🔍 Scan used: one brick that fits the rule is now marked with a star ★ and a dashed outline.');
+  updateHud(); return true;
+}
+function updateHud(pop){
+  const total=LEVELS.length;
+  $('hudLevel').textContent = G.practice ? 'Practice' : (G.level+1)+'/'+total;
+  $('hudScore').textContent = G.score;
+  if(pop&&G.anim){ const s=$('hudScore'); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+  $('hudLives').textContent = G.practice ? '∞' : '♥'.repeat(Math.max(0,G.lives))+'♡'.repeat(Math.max(0,T.LIVES-G.lives));
+  $('hudLives').setAttribute('aria-label', G.practice ? 'Unlimited lives' : G.lives+' of '+T.LIVES+' lives');
+  $('hudStreak').textContent = '×'+mult()+' ('+G.streak+')';
+  $('hudStreak').setAttribute('aria-label','Multiplier times '+mult()+', streak '+G.streak);
+  $('hudScan').textContent='🔍 Scan '+G.pu.scan; $('hudShield').textContent='🛡 Shield '+G.pu.shield;
+  $('hudSlow').textContent='🐢 Slow '+G.pu.slow; $('hudSlow').hidden = G.mode==='turn';
+  $('hudCharge').textContent='Next power-up '+'▮'.repeat(G.charge)+'▯'.repeat(T.CHARGE-G.charge);
+  $('tScan').textContent='🔍 '+G.pu.scan; $('tSlow').textContent='🐢 '+G.pu.slow;
+  $('btnTScan').textContent='🔍 Use Scan ('+G.pu.scan+')';
+}
+
+/* =====================================================================
+   6. SCREENS AND FLOW
+   ===================================================================== */
+function show(name,focusId){
+  clearTimeout(G.timer);
+  ['Start','Play','Summary','Results'].forEach(n=>{ $('scr'+n).hidden = n!==name; });
+  G.screen=name;
+  const inPlay = name==='Play';
+  $('btnPause').hidden = !(inPlay&&G.mode==='action');
+  $('btnMenu').hidden = name==='Start';
+  if(focusId){ const f=$(focusId); if(f) f.focus(); }
+  window.scrollTo(0,0);
+}
+function startRun(){
+  G.mode = $('modeTurn').checked ? 'turn' : 'action';
+  G.relaxed=$('optRelaxed').checked; G.anim=$('optAnim').checked; G.practiceFirst=$('optPractice').checked;
+  document.body.classList.toggle('no-anim',!G.anim);
+  store.relaxed=G.relaxed; store.anim=G.anim; store.practice=G.practiceFirst; saveStore();
+  if(store.sound&&!Snd.on) sndSet(true); // remembered preference; allowed now because Start was a click
+  G.score=0; G.streak=0; G.bestStreak=0; G.charge=0; G.cycle=0; G.pu={scan:0,shield:0,slow:0};
+  G.missed=[]; G.stats={right:0,wrong:0}; G.level=0;
+  G.practice = G.mode==='action' && G.practiceFirst;
+  startLevel();
+}
+function startLevel(){
+  if(Snd.ctx&&Snd.on){ try{ Snd.ctx.resume(); }catch(e){} }
+  G.levelStartScore=G.score; G.lives=T.LIVES; G.log=[]; G.slowT=0; G.paused=false; G.phase='serve';
+  buildWall();
+  const def=levelDef();
+  $('ruleBox').textContent=''; $('ruleBox').append('RULE: break the '+famName().toUpperCase(), el('small',null,'Leave every other brick standing. '+def.twist));
+  $('actionArea').hidden = G.mode!=='action'; $('turnArea').hidden = G.mode!=='turn';
+  $('pauseBox').hidden=true; $('btnPause').textContent='⏸ Pause';
+  updateHud();
+  show('Play');
+  const intro=(G.practice?'Practice level. ':'Level '+(G.level+1)+' of '+LEVELS.length+'. ')+'Rule: break the '+famName()+'. '+def.twist;
+  if(G.mode==='action'){
+    resetPaddle(); FX.parts=[]; FX.pops=[]; FX.ghosts=[]; FX.shake=0;
+    resize(); $('game').focus({preventScroll:true});
+    say(intro+' Press Space or Launch to serve.'); SFX.level(); startLoop();
+  }else{
+    renderTurnWall(); say(intro+' '+G.bricks.length+' bricks in the wall.'); SFX.level();
+    const first=document.querySelector('#wallGrid button'); if(first) first.focus();
+  }
+}
+function endLevel(success){
+  G.phase='over';
+  const wasPractice=G.practice;
+  let bonus=0; const left=G.bricks.filter(b=>b.alive&&!b.fits);
+  if(success&&!wasPractice){ bonus=left.length*T.POINTS_LEFT; G.score+=bonus; }
+  if(!success){ G.score=G.levelStartScore; G.streak=0; }
+  /* ---- build the review ---- */
+  const lists=$('sumLists'); lists.textContent='';
+  const right=G.log.filter(x=>x.ok), wrong=G.log.filter(x=>!x.ok);
+  const group=(title,cls,icon,items)=>{ if(!items.length) return;
+    const card=el('div','card'); card.append(el('h3',null,title)); const ul=el('ul','clean');
+    items.forEach(b=>{ const li=el('li'); li.append(el('span','tag '+cls,icon+' '+b.s+' '), document.createTextNode(b.why)); ul.append(li); });
+    card.append(ul); lists.append(card); };
+  group('✖ Broken by mistake','no','✖ Wrong:',wrong.map(x=>x.b));
+  group('✓ Broken correctly','ok','✓ Right:',right.map(x=>x.b));
+  if(success) group('🧱 Left standing (the correct call)','keep','🧱 Kept:',left);
+  const last = G.level>=LEVELS.length-1;
+  let line, btn;
+  if(wasPractice){ $('hSum').textContent='Practice complete'; line='You have the controls. Scoring starts now: 4 lives per level, and breaking a wrong brick costs one.'; btn='Start level 1 ▶'; }
+  else if(success){ $('hSum').textContent='Level '+(G.level+1)+' clear: '+famName();
+    line='Every fitting brick is gone. Bonus for '+left.length+' brick'+(left.length===1?'':'s')+' left standing: +'+bonus+'. Score: '+G.score+'.'+(last?'':' Next level: a new family'+(G.mode==='action'?' and a faster ball.':'.'));
+    btn = last ? 'See results ▶' : 'Next level ▶'; }
+  else{ $('hSum').textContent='Out of lives: level restarts';
+    line='No progress is lost: your score from earlier levels ('+G.score+') is safe, and you get a fresh wall for the '+famName()+'. Read the reasons below, then try again.'; btn='Retry level ▶'; }
+  $('sumLine').textContent=line; $('btnNext').textContent=btn;
+  $('btnNext').dataset.act = wasPractice?'begin':(success?(last?'results':'next'):'retry');
+  updateHud();
+  if(success&&last&&!wasPractice) SFX.finish(); else if(success) SFX.level();
+  show('Summary','hSum');
+}
+function nextFromSummary(){
+  SFX.click();
+  const act=$('btnNext').dataset.act;
+  if(act==='begin'){ G.practice=false; G.streak=0; G.charge=0; startLevel(); }
+  else if(act==='next'){ G.level++; startLevel(); }
+  else if(act==='retry'){ startLevel(); }
+  else showResults();
+}
+function showResults(){
+  const tot=G.stats.right+G.stats.wrong, acc=tot?Math.round(100*G.stats.right/tot):0;
+  $('resScore').textContent=G.score+' points';
+  const best=Math.max(store.best||0,G.score); const isBest=G.score>(store.best||0); store.best=best; saveStore();
+  $('resLine').textContent='All '+LEVELS.length+' families cleared in '+(G.mode==='turn'?'turn-based':'arcade')+' mode. Break accuracy: '+acc+'% ('+G.stats.right+' right, '+G.stats.wrong+' wrong). Best streak: '+G.bestStreak+'. '+(isBest?'New best score! ':'Best score: '+best+'.');
+  const box=$('resMissed'); box.textContent='';
+  if(!G.missed.length){ box.append(el('p',null,'✓ Nothing missed. You classified every brick you broke correctly. Play again for a new random wall.')); }
+  else{
+    const seen={}, ul=el('ul','clean');
+    G.missed.forEach(m=>{ const k=m.s+'|'+m.rule; if(seen[k]) return; seen[k]=1;
+      const li=el('li'); li.append(el('span','tag no','✖ '+m.s+' is not one of the '+m.rule+'. '), document.createTextNode(m.why)); ul.append(li); });
+    box.append(ul);
+  }
+  show('Results','hRes');
+  bestLine();
+}
+function bestLine(){ $('bestLine').textContent = store.best ? '★ Best score on this device: '+store.best : ''; }
+function toStart(){ stopLoop(); G.paused=false; if(Snd.ctx&&Snd.on){ try{ Snd.ctx.resume(); }catch(e){} } G.phase='over'; show('Start','hStart'); }
+
+/* =====================================================================
+   7. TURN-BASED (ACCESSIBLE) MODE
+   ===================================================================== */
+function renderTurnWall(){
+  const grid=$('wallGrid'); grid.textContent='';
+  for(let r=0;r<T.ROWS;r++) for(let c=0;c<T.COLS;c++){
+    const b=G.bricks.find(x=>x.row===r&&x.col===c);
+    if(!b){ grid.append(el('span','gap')); continue; }
+    const btn=el('button','tb c'+(c%5)); btn.type='button'; b.btn=btn; paintTurnBrick(b);
+    btn.addEventListener('click',()=>turnBreak(b)); grid.append(btn);
+  }
+}
+function paintTurnBrick(b){
+  const btn=b.btn, spelled=b.s.split('').join(' ');
+  if(b.alive){
+    btn.textContent=(b.scanned?'★ ':'')+b.s;
+    btn.classList.toggle('scan',b.scanned);
+    btn.setAttribute('aria-label','Brick, element symbol '+spelled+(b.scanned?'. Scanned: this brick fits the rule':''));
+  }else{
+    btn.className='tb gone '+(b.result==='ok'?'ok':'no');
+    btn.textContent=(b.result==='ok'?'✓ ':'✖ ')+b.s;
+    btn.setAttribute('aria-disabled','true');
+    btn.setAttribute('aria-label','Broken brick '+spelled+', '+b.name+': '+(b.result==='ok'?'correct':'wrong'));
+  }
+}
+function turnBreak(b){
+  if(!b.alive||G.phase==='over') return;
+  breakBrick(b); paintTurnBrick(b);
+  if(G.lives<=0){ endLevel(false); return; }
+  if(remainingTargets()===0){ say($('status').textContent+' That was the last fitting brick.'); G.timer=setTimeout(()=>endLevel(true),G.anim?1200:0); G.phase='over'; }
+}
+function turnDone(){
+  if(G.phase==='over') return;
+  const n=remainingTargets();
+  if(n===0){ endLevel(true); return; }
+  G.streak=Math.floor(G.streak/2); SFX.wrong(); updateHud();
+  say('Not yet: '+n+' brick'+(n===1?'':'s')+' that fit'+(n===1?'s':'')+' the rule '+(n===1?'is':'are')+' still standing. Your streak eased down, but no life was lost. Keep going.');
+}
+
+/* =====================================================================
+   8. ARCADE MODE  (canvas, requestAnimationFrame, time-scaled)
+   ===================================================================== */
+const cv=$('game'), ctx=cv.getContext('2d');
+const view={scale:1,dpr:1};
+const paddle={x:T.FIELD_W/2,w:T.PADDLE_W};
+const ball={x:0,y:0,dx:0,dy:-1};
+const held={left:false,right:false};
+const FX={parts:[],pops:[],ghosts:[],shake:0};
+let rafId=0,lastT=0;
+
+function resetPaddle(){ paddle.w=G.relaxed?T.RELAXED_PADDLE_W:T.PADDLE_W; paddle.x=T.FIELD_W/2; stickBall(); }
+function stickBall(){ ball.x=paddle.x; ball.y=T.PADDLE_Y-T.BALL_R; ball.dx=0; ball.dy=-1; }
+function ballSpeed(){
+  let s=T.BALL_SPEED[G.practice?0:G.level+1]*(G.relaxed?T.RELAXED_SPEED:1);
+  if(G.slowT>0) s*=T.SLOW_FACTOR; return s;
+}
+/* Scale the fixed 480×600 field to fit; draw at device pixel ratio. */
+function resize(){
+  const stage=$('stage'), wrapW=stage.parentElement.clientWidth||320;
+  const maxH=Math.max(300,window.innerHeight-250);
+  const cssW=Math.max(220,Math.min(wrapW-6,maxH*T.FIELD_W/T.FIELD_H,720));
+  const cssH=cssW*T.FIELD_H/T.FIELD_W;
+  stage.style.width=(cssW+6)+'px'; stage.style.height=(cssH+6)+'px';
+  view.dpr=Math.min(window.devicePixelRatio||1,3); view.scale=cssW/T.FIELD_W;
+  cv.width=Math.round(cssW*view.dpr); cv.height=Math.round(cssH*view.dpr);
+  draw();
+}
+/* text size in logical px that never renders below `minCss` CSS pixels */
+const fpx = (n,minCss) => Math.max(n,(minCss||15)/view.scale);
+
+function startLoop(){ cancelAnimationFrame(rafId); lastT=0; rafId=requestAnimationFrame(frame); }
+function stopLoop(){ cancelAnimationFrame(rafId); rafId=0; }
+function frame(t){
+  rafId=requestAnimationFrame(frame);
+  if(G.screen!=='Play'||G.mode!=='action'){ lastT=0; return; }
+  const dt = lastT ? Math.min((t-lastT)/1000,0.05) : 0;  // cap at 50 ms so nothing jumps after a stall
+  lastT=t;
+  if(!G.paused) update(dt);
+  draw();
+}
+function update(dt){
+  /* paddle: held keys/buttons move it every frame (no key-repeat) */
+  const dir=(held.right?1:0)-(held.left?1:0);
+  if(dir&&G.phase!=='over'){ paddle.x=clamp(paddle.x+dir*T.PADDLE_SPEED*dt,paddle.w/2,T.FIELD_W-paddle.w/2); }
+  if(G.phase==='serve') stickBall();
+  if(G.phase==='play'){
+    if(G.slowT>0) G.slowT=Math.max(0,G.slowT-dt);
+    let dist=ballSpeed()*dt;
+    while(dist>0&&G.phase==='play'){ const d=Math.min(dist,3); dist-=d; stepBall(d); }
+  }
+  /* effects (all under half a second) */
+  FX.parts=FX.parts.filter(p=>(p.t+=dt)<p.life); FX.parts.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=500*dt; });
+  FX.pops=FX.pops.filter(p=>(p.t+=dt)<p.life);
+  FX.ghosts=FX.ghosts.filter(g=>(g.t+=dt)<0.25);
+  if(FX.shake>0) FX.shake=Math.max(0,FX.shake-dt);
+}
+function stepBall(d){
+  const r=T.BALL_R, W=T.FIELD_W;
+  ball.x+=ball.dx*d; ball.y+=ball.dy*d;
+  if(ball.x<r){ ball.x=r; ball.dx=Math.abs(ball.dx); SFX.wall(); }
+  if(ball.x>W-r){ ball.x=W-r; ball.dx=-Math.abs(ball.dx); SFX.wall(); }
+  if(ball.y<r){ ball.y=r; ball.dy=Math.abs(ball.dy); SFX.wall(); }
+  /* paddle (slightly generous catch area) */
+  if(ball.dy>0 && ball.y+r>=T.PADDLE_Y && ball.y+r<=T.PADDLE_Y+T.PADDLE_H+4 && Math.abs(ball.x-paddle.x)<=paddle.w/2+r+3){
+    const off=clamp((ball.x-paddle.x)/(paddle.w/2),-1,1), a=off*T.MAX_BOUNCE_DEG*Math.PI/180;
+    ball.dx=Math.sin(a); ball.dy=-Math.cos(a); ball.y=T.PADDLE_Y-r; SFX.paddle(); return;
+  }
+  if(ball.y-r>T.FIELD_H){ dropBall(); return; }
+  /* bricks: fitting bricks get a slightly larger hit box, wrong bricks a slightly smaller one */
+  for(const b of G.bricks){
+    if(!b.alive) continue;
+    const g=b.fits?T.GENEROUS:-T.STRICT;
+    const l=b.x-g, t=b.y-g, rt=b.x+b.w+g, bt=b.y+b.h+g;
+    const cx=clamp(ball.x,l,rt), cy=clamp(ball.y,t,bt), ox=ball.x-cx, oy=ball.y-cy;
+    if(ox*ox+oy*oy<r*r){
+      if(ox===0&&oy===0) ball.dy=-ball.dy;
+      else if(Math.abs(ox)>Math.abs(oy)) ball.dx=Math.sign(ox)*Math.abs(ball.dx);
+      else ball.dy=Math.sign(oy)*Math.abs(ball.dy);
+      hitBrick(b); return;
+    }
+  }
+}
+function hitBrick(b){
+  const res=breakBrick(b), cx=b.x+b.w/2, cy=b.y+b.h/2;
+  FX.ghosts.push({b:b,t:0,ok:res.fits});
+  FX.pops.push({x:cx,y:cy,t:0,life:0.45,ok:res.fits,
+    text: res.fits ? (res.points?'✓ +'+res.points:'✓') : (res.shielded?'✖ 🛡':(res.lifeLost?'✖ −1♥':'✖'))});
+  if(G.anim){
+    for(let i=0;i<10;i++) FX.parts.push({x:cx,y:cy,vx:(Math.random()-0.5)*260,vy:-Math.random()*220,t:0,life:0.4,c:res.fits?b.color:C.bad});
+    if(!res.fits) FX.shake=0.25;
+  }
+  if(res.multUp) FX.pops.push({x:T.FIELD_W/2,y:T.FIELD_H/2,t:0,life:0.45,ok:true,text:'STREAK ×'+mult()});
+  if(!G.practice&&G.lives<=0){ G.phase='over'; G.timer=setTimeout(()=>endLevel(false),700); return; }
+  if(remainingTargets()===0){ G.phase='over'; G.timer=setTimeout(()=>endLevel(true),700); }
+}
+function dropBall(){
+  G.phase='serve'; G.streak=Math.floor(G.streak/2); stickBall(); SFX.drop(); updateHud();
+  if(G.anim) FX.shake=0.2;
+  say('Ball dropped. No life lost, but your streak eased down. Press Space or Launch to serve again.');
+}
+function launch(){
+  if(G.screen!=='Play'||G.mode!=='action'||G.paused||G.phase!=='serve') return;
+  G.phase='play'; ball.dx=0; ball.dy=-1; SFX.launch();
+}
+function useSlow(){
+  if(G.screen!=='Play'||G.mode!=='action'||G.paused) return;
+  if(G.pu.slow<=0){ say('No Slow charges yet. Earn power-ups with correct breaks.'); return; }
+  G.pu.slow--; G.slowT=T.SLOW_SECONDS; SFX.power(); updateHud();
+  say('🐢 Slow used: the ball is slower for '+T.SLOW_SECONDS+' seconds.');
+}
+function setPaused(p){
+  if(G.screen!=='Play'||G.mode!=='action'||G.phase==='over') return;
+  G.paused=p; held.left=held.right=false;
+  $('pauseBox').hidden=!p; $('btnPause').textContent = p ? '▶ Resume' : '⏸ Pause';
+  if(Snd.ctx&&Snd.on){ try{ p?Snd.ctx.suspend():Snd.ctx.resume(); }catch(e){} }  // pause audio with the game
+  if(p){ say('Paused.'); $('btnResume').focus(); } else { say('Resumed.'); cv.focus({preventScroll:true}); }
+}
+
+/* ---------- drawing ---------- */
+function brickAt(x,y){ for(const b of G.bricks){ if(b.alive&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) return b; } return null; }
+function drawGuide(x,y,dx,dy,len){
+  const r=T.BALL_R, step=6; let n=0;
+  ctx.fillStyle=C.guide;
+  for(let s=0;s<len;s+=step){
+    x+=dx*step; y+=dy*step; n++;
+    if(x<r){ x=r; dx=Math.abs(dx); } if(x>T.FIELD_W-r){ x=T.FIELD_W-r; dx=-Math.abs(dx); }
+    if(y<r) break;
+    if(brickAt(x,y)){ ctx.strokeStyle=C.text; ctx.lineWidth=2; ctx.strokeRect(x-5,y-5,10,10); break; }
+    if(n%2===0) ctx.fillRect(x-1.5,y-1.5,3,3);
+  }
+}
+function wrapLines(text,maxW){
+  const words=String(text).split(' '), lines=[]; let cur='';
+  words.forEach(w=>{ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width>maxW&&cur){ lines.push(cur); cur=w; } else cur=t; });
+  if(cur) lines.push(cur); return lines;
+}
+function draw(){
+  const k=view.scale*view.dpr, W=T.FIELD_W, H=T.FIELD_H;
+  ctx.setTransform(k,0,0,k,0,0);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  ctx.save();
+  if(FX.shake>0&&G.anim){ ctx.translate((Math.random()-0.5)*6,(Math.random()-0.5)*6); }
+  /* backdrop grid */
+  ctx.fillStyle=C.grid; for(let y=24;y<H;y+=24) ctx.fillRect(0,y,W,1); for(let x=24;x<W;x+=24) ctx.fillRect(x,0,1,H);
+  /* bricks: symbol only */
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const bf=Math.min(fpx(22,17),30);
+  for(const b of G.bricks){
+    if(!b.alive) continue;
+    ctx.fillStyle=b.color; ctx.fillRect(b.x,b.y,b.w,b.h);
+    ctx.fillStyle='rgba(255,255,255,.45)'; ctx.fillRect(b.x,b.y,b.w,4); ctx.fillRect(b.x,b.y,4,b.h);
+    ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(b.x,b.y+b.h-4,b.w,4); ctx.fillRect(b.x+b.w-4,b.y,4,b.h);
+    ctx.fillStyle=C.ink; ctx.font='bold '+bf+'px '+FONT;
+    const lines=wrapLines(b.s,b.w-8).slice(0,2);
+    lines.forEach((ln,i)=>ctx.fillText(ln,b.x+b.w/2,b.y+b.h/2+1+(i-(lines.length-1)/2)*bf*0.9));
+    if(b.scanned){ ctx.strokeStyle=C.ink; ctx.lineWidth=3; ctx.setLineDash([6,4]); ctx.strokeRect(b.x+5,b.y+5,b.w-10,b.h-10); ctx.setLineDash([]);
+      ctx.font='bold '+fpx(13,11)+'px '+FONT; ctx.fillText('★',b.x+11,b.y+11); }
+  }
+  /* hit flash on the broken brick */
+  FX.ghosts.forEach(g=>{ const a=1-g.t/0.25; ctx.globalAlpha=G.anim?a:1; ctx.strokeStyle=g.ok?C.good:C.bad; ctx.lineWidth=3; ctx.strokeRect(g.b.x+1,g.b.y+1,g.b.w-2,g.b.h-2);
+    if(G.anim){ ctx.fillStyle='#fff'; ctx.globalAlpha=a*0.6; ctx.fillRect(g.b.x,g.b.y,g.b.w,g.b.h); } ctx.globalAlpha=1; });
+  /* aim line: shows where the NEXT bounce will send the ball (aim matters, reflexes matter less) */
+  const aimLen=G.relaxed?T.RELAXED_AIM_LEN:T.AIM_LEN, r=T.BALL_R;
+  if(aimLen>0&&!G.paused){
+    if(G.phase==='serve') drawGuide(ball.x,ball.y,0,-1,aimLen);
+    else if(G.phase==='play'&&ball.dy>0&&ball.y>T.BRICK_TOP+T.ROWS*(T.BRICK_H+T.BRICK_GAP)){
+      const tt=(T.PADDLE_Y-r-ball.y)/ball.dy; let lx=ball.x+ball.dx*tt; const span=W-2*r;
+      lx=((lx-r)%(2*span)+2*span)%(2*span); lx = lx>span ? 2*span-lx : lx; lx+=r;      // fold wall bounces
+      ctx.fillStyle=C.accent; ctx.beginPath(); ctx.moveTo(lx-6,T.PADDLE_Y+T.PADDLE_H+6); ctx.lineTo(lx+6,T.PADDLE_Y+T.PADDLE_H+6); ctx.lineTo(lx,T.PADDLE_Y+T.PADDLE_H-1); ctx.fill(); // landing marker ▲
+      if(Math.abs(lx-paddle.x)<=paddle.w/2+r){ const off=clamp((lx-paddle.x)/(paddle.w/2),-1,1), a=off*T.MAX_BOUNCE_DEG*Math.PI/180; drawGuide(lx,T.PADDLE_Y-r,Math.sin(a),-Math.cos(a),aimLen); }
+    }
+  }
+  /* paddle and ball */
+  ctx.fillStyle=C.paddle; ctx.fillRect(paddle.x-paddle.w/2,T.PADDLE_Y,paddle.w,T.PADDLE_H);
+  ctx.fillStyle=C.cyan; ctx.fillRect(paddle.x-paddle.w/2,T.PADDLE_Y,8,T.PADDLE_H); ctx.fillRect(paddle.x+paddle.w/2-8,T.PADDLE_Y,8,T.PADDLE_H);
+  ctx.fillStyle=C.accent; ctx.fillRect(paddle.x-2,T.PADDLE_Y,4,T.PADDLE_H);
+  if(G.phase!=='over'){ ctx.fillStyle=C.ball; ctx.fillRect(ball.x-r,ball.y-r+2,2*r,2*r-4); ctx.fillRect(ball.x-r+2,ball.y-r,2*r-4,2*r); }
+  /* particles and score pops */
+  FX.parts.forEach(p=>{ ctx.globalAlpha=1-p.t/p.life; ctx.fillStyle=p.c; ctx.fillRect(p.x-3,p.y-3,6,6); }); ctx.globalAlpha=1;
+  FX.pops.forEach(p=>{ const f=p.t/p.life; ctx.font='bold '+fpx(20,16)+'px '+FONT; const y=clamp(p.y-(G.anim?f*26:0)+34,20,H-20);
+    ctx.lineWidth=5; ctx.strokeStyle=C.ink; ctx.strokeText(p.text,clamp(p.x,60,W-60),y); ctx.fillStyle=p.ok?C.good:C.bad; ctx.fillText(p.text,clamp(p.x,60,W-60),y); });
+  /* slow indicator */
+  if(G.slowT>0){ ctx.font='bold '+fpx(16,14)+'px '+FONT; ctx.textAlign='left'; ctx.fillStyle=C.cyan; ctx.fillText('🐢 SLOW '+Math.ceil(G.slowT)+'s',10,H-16); ctx.textAlign='center'; }
+  /* serve banner: announces the level, the rule, and the speed-up */
+  if(G.phase==='serve'&&!G.paused){
+    const def=levelDef(), lines=[];
+    const f1=fpx(22,17), f2=fpx(17,15);
+    ctx.font='bold '+f1+'px '+FONT;
+    const head = G.practice ? 'PRACTICE LEVEL' : 'LEVEL '+(G.level+1)+(G.level>0?' · FASTER BALL':'');
+    lines.push({t:head,f:f1,c:C.accent});
+    wrapLines('Break the '+famName().toUpperCase(),W-80).forEach(t=>lines.push({t:t,f:f1,c:C.text}));
+    ctx.font='bold '+f2+'px '+FONT;
+    const help = G.practice ? 'Move: ← → or A D or drag. Serve: Space or Launch. Where the ball lands on the paddle sets its angle. The dots show your next bounce.' : def.twist+' Space or Launch to serve.';
+    wrapLines(help,W-80).forEach(t=>lines.push({t:t,f:f2,c:C.muted}));
+    const h=lines.reduce((s,l)=>s+l.f*1.35,0)+24, y0=250;
+    ctx.fillStyle='rgba(27,24,56,.94)'; ctx.fillRect(24,y0,W-48,h); ctx.strokeStyle=C.text; ctx.lineWidth=3; ctx.strokeRect(24,y0,W-48,h);
+    let y=y0+12; lines.forEach(l=>{ ctx.font='bold '+l.f+'px '+FONT; ctx.fillStyle=l.c; y+=l.f*1.35; ctx.fillText(l.t,W/2,y-l.f*0.6); });
+  }
+  ctx.restore();
+}
+
+/* ---------- arcade input ---------- */
+function actionLive(){ return G.screen==='Play'&&G.mode==='action'; }
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(), tgt=e.target, tag=tgt&&tgt.tagName;
+  if(G.screen==='Results'&&(k==='enter'||k==='r')&&tag!=='BUTTON'){ e.preventDefault(); startRun(); return; }
+  if(!actionLive()||tag==='INPUT') return;
+  if(k==='p'||k==='escape'){ e.preventDefault(); setPaused(!G.paused); return; }
+  if(G.paused) return;
+  if(k==='arrowleft'||k==='a'){ if(!held.left&&!e.repeat) SFX.move(); held.left=true; e.preventDefault(); }
+  else if(k==='arrowright'||k==='d'){ if(!held.right&&!e.repeat) SFX.move(); held.right=true; e.preventDefault(); }
+  else if(k==='arrowup'||k==='w'){ e.preventDefault(); if(!e.repeat) useScan(); }
+  else if(k==='arrowdown'||k==='s'){ e.preventDefault(); if(!e.repeat) useSlow(); }
+  else if(k===' '||k==='spacebar'){ if(tag==='BUTTON'||tag==='SUMMARY') return; e.preventDefault(); launch(); }
+});
+document.addEventListener('keyup',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='a') held.left=false;
+  if(k==='arrowright'||k==='d') held.right=false;
+});
+window.addEventListener('blur',()=>{ held.left=held.right=false; });
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ held.left=held.right=false; if(actionLive()&&!G.paused&&G.phase!=='over') setPaused(true);
+    if(Snd.ctx){ try{ Snd.ctx.suspend(); }catch(e){} } }
+  else if(Snd.ctx&&Snd.on&&!G.paused){ try{ Snd.ctx.resume(); }catch(e){} }
+});
+/* drag on the canvas moves the paddle; a tap (no drag) serves the ball */
+let drag=null;
+function fieldX(e){ const rct=cv.getBoundingClientRect(); return (e.clientX-rct.left)/rct.width*T.FIELD_W; }
+cv.addEventListener('pointerdown',e=>{ if(!actionLive()||G.paused) return; drag={x0:e.clientX,moved:false}; try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  if(e.pointerType!=='mouse') paddle.x=clamp(fieldX(e),paddle.w/2,T.FIELD_W-paddle.w/2); });
+cv.addEventListener('pointermove',e=>{ if(!drag||G.paused) return; if(Math.abs(e.clientX-drag.x0)>8) drag.moved=true;
+  if(drag.moved||e.pointerType!=='mouse') paddle.x=clamp(fieldX(e),paddle.w/2,T.FIELD_W-paddle.w/2); });
+const endDrag=e=>{ if(drag&&!drag.moved&&e.type==='pointerup') launch(); drag=null; };
+cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
+/* hold-to-move touch buttons */
+function holdBtn(id,side){
+  const b=$(id);
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(G.paused) return; held[side]=true; SFX.move(); try{ b.setPointerCapture(e.pointerId); }catch(_){ } });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{ held[side]=false; }));
+  b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); held[side]=true; } });
+  b.addEventListener('keyup',e=>{ if(e.key==='Enter'||e.key===' ') held[side]=false; });
+  b.addEventListener('blur',()=>{ held[side]=false; });
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+holdBtn('tLeft','left'); holdBtn('tRight','right');
+/* after a pointer click on a game button, hand focus back to the canvas so Space serves */
+const refocus = e => { if(e.detail>0&&actionLive()&&!G.paused) cv.focus({preventScroll:true}); };
+$('tLaunch').addEventListener('click',e=>{ launch(); refocus(e); });
+$('tScan').addEventListener('click',e=>{ if(!G.paused) useScan(); refocus(e); });
+$('tSlow').addEventListener('click',e=>{ useSlow(); refocus(e); });
+$('btnPause').addEventListener('click',()=>{ SFX.click(); setPaused(!G.paused); });
+$('btnResume').addEventListener('click',()=>{ setPaused(false); SFX.click(); });
+$('btnRetry').addEventListener('click',()=>{ SFX.click(); G.score=G.levelStartScore; startLevel(); });
+$('btnQuit').addEventListener('click',()=>{ SFX.click(); toStart(); });
+window.addEventListener('resize',()=>{ if(actionLive()) resize(); });
+
+/* =====================================================================
+   9. MENUS, SETTINGS, START-UP
+   ===================================================================== */
+$('startForm').addEventListener('submit',e=>{ e.preventDefault(); SFX.click(); startRun(); });
+$('btnMenu').addEventListener('click',()=>{ SFX.click(); toStart(); });
+$('btnNext').addEventListener('click',nextFromSummary);
+$('btnAgain').addEventListener('click',()=>{ SFX.click(); startRun(); });
+$('btnHome').addEventListener('click',()=>{ SFX.click(); toStart(); });
+$('btnDone').addEventListener('click',turnDone);
+$('btnTScan').addEventListener('click',()=>{ if(useScan()) G.bricks.forEach(b=>{ if(b.alive&&b.btn) paintTurnBrick(b); }); });
+$('btnSound').addEventListener('click',()=>{ sndSet(!Snd.on); SFX.click(); if(!Snd.on&&!Snd.ctx) say('Sound is not available in this browser. All cues are also shown on screen.'); });
+$('volFx').addEventListener('input',e=>{ Snd.vol.fx=e.target.value/100; store.volFx=+e.target.value; saveStore(); SFX.correct(0); });
+$('volUi').addEventListener('input',e=>{ Snd.vol.ui=e.target.value/100; store.volUi=+e.target.value; saveStore(); SFX.click(); });
+$('optAnim').addEventListener('change',e=>{ document.body.classList.toggle('no-anim',!e.target.checked); });
+
+(function init(){
+  /* restore remembered settings; reduced-motion devices default to turn-based with animation off */
+  $('volFx').value=Math.round(Snd.vol.fx*100); $('volUi').value=Math.round(Snd.vol.ui*100);
+  if(store.relaxed) $('optRelaxed').checked=true;
+  if(store.practice===false) $('optPractice').checked=false;
+  if(reducedMotion){ $('modeTurn').checked=true; $('optAnim').checked=false; }
+  else if(store.anim===false) $('optAnim').checked=false;
+  document.body.classList.toggle('no-anim',!$('optAnim').checked);
+  const ul=$('refresher');
+  Object.keys(FAMILIES).forEach(k=>{ const li=el('li'); li.append(el('strong',null,FAMILIES[k].name.toUpperCase()+': '),document.createTextNode(FAMILIES[k].why)); ul.append(li); });
+  bestLine();
+})();
+</script>
+</body>
+</html>
